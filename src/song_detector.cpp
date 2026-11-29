@@ -8,27 +8,35 @@
 #include <QObject>
 #include <QSet>
 #include <QSystemTrayIcon>
+#include <qcoreapplication.h>
 #include <qnamespace.h>
 #include <vibra.h>
 
 #include "about_dialog.h"
+#include "history_dialog.h"
 #include "song_detector.h"
 #include "pipewire/pipewire_monitor.h"
-#include "settingsdialog.h"
+#include "settings_dialog.h"
 #include "settings.h"
 
 SongDetector::SongDetector(QApplication* app)
     : m_applicationName("SongDetector")
     , m_pipeWireMonitor(nullptr)
     , m_shazam(this)
+    , m_songDatabase(this)
     , m_settings(this)
     , m_icon(QIcon(":/resources/icons/app-light-mode.svg"))
     , m_iconPixmap(m_icon.pixmap(QSize())) {
+        if (!m_songDatabase.open()) {
+            qWarning() << "Song history will not be persisted for this session";
+        }
+
         initialisePipeWire();
 
         connect(&m_shazam, &Shazam::detectionComplete, this, &SongDetector::onDetectionComplete);
 
         // Setup system tray menu...
+        m_menu.addAction(QCoreApplication::translate("ContextMenu", "History..."), this, &SongDetector::onOpenHistory);
         m_menu.addAction(QCoreApplication::translate("ContextMenu", "Settings..."), this, &SongDetector::onOpenSettings);
         m_menu.addAction(QCoreApplication::translate("ContextMenu", "About..."), this, &SongDetector::onOpenAbout);
         m_menu.addSeparator();
@@ -100,6 +108,8 @@ void SongDetector::onCaptureCompleted(QByteArray audioBuffer) {
 
 void SongDetector::onDetectionComplete(const ShazamResponse& response) {
     if (response.getFound()) {
+        m_songDatabase.recordDetection(response);
+
         KNotification::event(KNotification::Notification,
             QString("SongDetector - Song identified"),
             QString("Found %1 - %2").arg(response.getArtist(), response.getTitle()),
@@ -129,6 +139,12 @@ void SongDetector::onOpenAbout() {
     const auto aboutDialog = new AboutDialog(m_pipeWireMonitor->getPipeWireVersion());
     aboutDialog->setAttribute(Qt::WA_DeleteOnClose);
     aboutDialog->show();
+}
+
+void SongDetector::onOpenHistory() {
+    const auto historyDialog = new HistoryDialog(nullptr, &m_songDatabase, &m_settings);
+    historyDialog->setAttribute(Qt::WA_DeleteOnClose);
+    historyDialog->show();
 }
 
 void SongDetector::onForceDarkIconChanged() {

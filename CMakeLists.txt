@@ -22,6 +22,7 @@ find_package(Qt6 6.4 REQUIRED
         LinguistTools
         Multimedia
         Svg
+        Sql
 )
 
 find_package(PkgConfig REQUIRED)
@@ -41,12 +42,21 @@ qt_add_executable(SongDetector
     ${SRC_DIR}/about_dialog.h
     ${SRC_DIR}/about_dialog.cpp
     ${SRC_DIR}/about_dialog.ui
+    ${SRC_DIR}/history_dialog.cpp
+    ${SRC_DIR}/history_dialog.h
+    ${SRC_DIR}/history_dialog.ui
     ${SRC_DIR}/main.cpp
-    ${SRC_DIR}/settingsdialog.cpp
-    ${SRC_DIR}/settingsdialog.h
-    ${SRC_DIR}/settingsdialog.ui
+    ${SRC_DIR}/settings_dialog.cpp
+    ${SRC_DIR}/settings_dialog.h
+    ${SRC_DIR}/settings_dialog.ui
     ${SRC_DIR}/song_detector.h
     ${SRC_DIR}/song_detector.cpp
+    ${SRC_DIR}/database/song_database.h
+    ${SRC_DIR}/database/song_database.cpp
+    ${SRC_DIR}/database/song_history_model.h
+    ${SRC_DIR}/database/song_history_model.cpp
+    ${SRC_DIR}/database/album_history_model.h
+    ${SRC_DIR}/database/album_history_model.cpp
     ${SRC_DIR}/pipewire/pipewire_monitor.h
     ${SRC_DIR}/pipewire/pipewire_monitor.cpp
     ${SRC_DIR}/shazam/shazam.h
@@ -96,7 +106,7 @@ set_target_properties(Vibra
         IMPORTED_LOCATION ${VIBRA_LIBRARY}
 )
 
-target_include_directories(SongDetector PRIVATE ${VIBRA_INCLUDE_DIR})
+target_include_directories(SongDetector PRIVATE ${VIBRA_INCLUDE_DIR} ${SRC_DIR})
 
 target_link_libraries(SongDetector
     PRIVATE
@@ -104,6 +114,7 @@ target_link_libraries(SongDetector
         Qt6::Widgets
         Qt6::Multimedia
         Qt6::Svg
+        Qt6::Sql
         KF6::Notifications
         PkgConfig::PIPEWIRE
         Vibra
